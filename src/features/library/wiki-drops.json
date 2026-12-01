@@ -1,0 +1,293 @@
+{
+  "source": "https://tibia.fandom.com (API action=parse, tabela de loot renderizada)",
+  "fetchedAt": "2026-12-01T03:53:03.119Z",
+  "note": "chance em % por kill, conforme exibido na tabela de loot da TibiaWiki.",
+  "creatures": {
+    "acid-blob": {
+      "glob-of-acid-slime": "0.19"
+    },
+    "ancient-scarab": {
+      "scarab-pincers": "0.071"
+    },
+    "battlemaster-zunzu": {
+      "zaogun-shoulderplates": "1.0",
+      "zaogun-flag": "0.095"
+    },
+    "black-vixen": {
+      "werefox-tail": "1.0",
+      "fox-paw": "1.0"
+    },
+    "bluebeak": {
+      "star-ink": "0.082",
+      "blue-crystal-shard": "0.006"
+    },
+    "bonebeast": {
+      "bony-tail": "0.10"
+    },
+    "breach-brood": {
+      "plasma-pearls": "0.10",
+      "blue-crystal-shard": "0.040"
+    },
+    "cinder-wyrmling": {
+      "red-crystal-fragment": "0.17",
+      "book-with-a-dragon": "0.032"
+    },
+    "crazed-summer-rearguard": {
+      "red-crystal-fragment": "0.047"
+    },
+    "creepy-crawler": {
+      "blue-crystal-shard": "0.066"
+    },
+    "dark-monk": {
+      "dark-rosary": "0.10",
+      "book-of-prayers": "0.019",
+      "safety-pin": "0.010"
+    },
+    "darkfang": {
+      "werewolf-fur": "1.0"
+    },
+    "devourer": {
+      "glob-of-glooth": "0.14"
+    },
+    "diremaw": {
+      "blue-crystal-shard": "0.098"
+    },
+    "dragon": {
+      "dragon-s-tail": "0.10"
+    },
+    "efreet": {
+      "jewelled-belt": "0.078",
+      "noble-turban": "0.010"
+    },
+    "elf-arcanist": {
+      "elven-astral-observer": "0.077"
+    },
+    "enusat-the-onyx-wing": {
+      "rusted-armor": "0.015"
+    },
+    "eradicator": {
+      "blue-crystal-shard": "1.9"
+    },
+    "eternal-guardian": {
+      "ancient-stone": "0.20",
+      "spiked-iron-ball": "0.10"
+    },
+    "fazzrah": {
+      "zaogun-flag": "1.0",
+      "zaogun-shoulderplates": "1.0"
+    },
+    "fire-devil": {
+      "small-pitchfork": "0.19"
+    },
+    "flamecaller-zazrak": {
+      "dragon-priest-s-wandtip": "1.0"
+    },
+    "glooth-bandit": {
+      "glooth-bag": "0.051"
+    },
+    "glooth-brigand": {
+      "glooth-bag": "0.10"
+    },
+    "hatebreeder": {
+      "undead-heart": "1.0",
+      "ghastly-dragon-head": "1.0"
+    },
+    "hero": {
+      "scroll-of-heroic-deeds": "0.050",
+      "small-notebook": "0.009"
+    },
+    "lava-golem": {
+      "magma-clump": "0.22",
+      "red-crystal-fragment": "0.11"
+    },
+    "lizard-chosen": {
+      "spiked-iron-ball": "0.096",
+      "cursed-shoulder-spikes": "0.065",
+      "corrupted-flag": "0.026"
+    },
+    "lizard-dragon-priest": {
+      "dragon-priest-s-wandtip": "0.100"
+    },
+    "lizard-high-guard": {
+      "high-guard-shoulderplates": "0.081",
+      "spiked-iron-ball": "0.070",
+      "high-guard-flag": "0.030"
+    },
+    "lizard-legionnaire": {
+      "broken-halberd": "0.15",
+      "legionnaire-flags": "0.019"
+    },
+    "lizard-zaogun": {
+      "zaogun-shoulderplates": "0.15",
+      "zaogun-flag": "0.084"
+    },
+    "lord-azaram": {
+      "ancient-liche-bone": "0.078"
+    },
+    "magma-crawler": {
+      "magma-clump": "0.12",
+      "blue-crystal-shard": "0.039"
+    },
+    "mahatheb": {
+      "gauze-bandage": "0.36"
+    },
+    "marid": {
+      "jewelled-belt": "0.078",
+      "noble-turban": "0.005"
+    },
+    "maw": {
+      "dung-ball-quest": "0.81"
+    },
+    "melting-frozen-horror": {
+      "blue-crystal-shard": "2.1"
+    },
+    "mindmasher": {
+      "dung-ball-quest": "1.8"
+    },
+    "mirade-creature": {
+      "birthday-cake": "0.57"
+    },
+    "mutated-rat": {
+      "mutated-rat-tail": "0.039"
+    },
+    "mutated-tiger": {
+      "striped-fur": "0.18"
+    },
+    "nightmare": {
+      "essence-of-a-bad-dream": "0.16",
+      "scythe-leg": "0.10"
+    },
+    "nightmare-scion": {
+      "essence-of-a-bad-dream": "0.081",
+      "scythe-leg": "0.048"
+    },
+    "orc-berserker": {
+      "orcish-gear": "0.10",
+      "orc-leather": "0.041"
+    },
+    "orc-warlord": {
+      "broken-helmet": "0.25",
+      "orc-leather": "0.20",
+      "skull-belt": "0.052"
+    },
+    "outburst": {
+      "blue-crystal-shard": "1.9"
+    },
+    "owin-creature": {
+      "wereboar-tusks": "1.0"
+    },
+    "pixie": {
+      "wild-flowers": "0.18"
+    },
+    "pinata-dragon": {
+      "costume-bag-retro": "0.053"
+    },
+    "ravenous-hunger": {
+      "bed-of-nails": "0.99",
+      "fig-leaf": "0.51",
+      "torn-shirt": "0.46",
+      "luminous-orb": "0.15",
+      "broken-key-ring": "0.13"
+    },
+    "reality-reaver": {
+      "plasma-pearls": "0.099",
+      "red-crystal-fragment": "0.060",
+      "blue-crystal-shard": "0.040"
+    },
+    "rot-elemental": {
+      "glob-of-glooth": "0.14"
+    },
+    "rotworm-queen": {
+      "gland": "0.14"
+    },
+    "shadowpelt": {
+      "werebear-skull": "1.5",
+      "werebear-fur": "1.5"
+    },
+    "shadowstalker": {
+      "dung-ball-quest": "0.65"
+    },
+    "sharpclaw": {
+      "werebadger-claws": "1.0",
+      "werebadger-skull": "1.0"
+    },
+    "shrieking-cry-stal": {
+      "rusted-armor": "0.061"
+    },
+    "sight-of-surrender": {
+      "blue-crystal-shard": "0.51"
+    },
+    "skunk": {
+      "skunk-tail": "0.010"
+    },
+    "stone-devourer": {
+      "crystalline-spikes": "0.18",
+      "stone-nose": "0.15",
+      "ancient-stone": "0.14"
+    },
+    "stonerefiner": {
+      "glob-of-acid-slime": "0.25",
+      "half-digested-stones": "0.15"
+    },
+    "swan-maiden": {
+      "wild-flowers": "0.20"
+    },
+    "the-baron-from-below": {
+      "luminous-orb": "0.12"
+    },
+    "the-last-lore-keeper": {
+      "ancient-stone": "1.0",
+      "blue-crystal-shard": "2.1"
+    },
+    "the-manhunter": {
+      "spidris-mandible": "0.20"
+    },
+    "the-time-guardian": {
+      "blue-crystal-shard": "1.5",
+      "luminous-orb": "0.36"
+    },
+    "the-voice-of-ruin": {
+      "corrupted-flag": "0.53",
+      "spiked-iron-ball": "0.42",
+      "cursed-shoulder-spikes": "0.16"
+    },
+    "thornback-tortoise": {
+      "thorn": "0.15"
+    },
+    "tiger": {
+      "striped-fur": "0.11"
+    },
+    "undertaker": {
+      "blue-crystal-shard": "0.022"
+    },
+    "valkyrie": {
+      "girlish-hair-decoration": "0.060"
+    },
+    "wailing-widow": {
+      "widow-s-mandibles": "0.20"
+    },
+    "werebear": {
+      "werebear-skull": "0.15",
+      "werebear-fur": "0.15"
+    },
+    "wereboar": {
+      "wereboar-tusks": "0.15"
+    },
+    "werehyaena": {
+      "werehyaena-nose": "0.13",
+      "red-crystal-fragment": "0.095"
+    },
+    "werehyaena-shaman": {
+      "werehyaena-nose": "0.15"
+    },
+    "white-tiger": {
+      "striped-fur": "0.20"
+    },
+    "wrathful-archivist": {
+      "blue-crystal-shard": "0.17"
+    },
+    "zorvorax": {
+      "unholy-bone": "1.5"
+    }
+  }
+}

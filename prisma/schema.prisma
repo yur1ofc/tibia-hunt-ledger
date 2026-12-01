@@ -1,0 +1,374 @@
+// Hunt Ledger — schema
+// SQLite para rodar localmente sem dependências externas.
+// As enums são strings validadas na aplicação (SQLite não suporta enum nativo).
+// Campos JSON são strings serializadas com helpers tipados em src/lib/json.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// Usuários & autenticação
+// ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  bio          String?
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  characters   Character[]
+  huntSessions HuntSession[]
+  authSessions AuthSession[]
+}
+
+model AuthSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// Personagens
+// ─────────────────────────────────────────────
+
+model Character {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  vocation    String // KNIGHT | PALADIN | SORCERER | DRUID
+  level       Int
+  melee       Int      @default(0)
+  distance    Int      @default(0)
+  magicLevel  Int      @default(0)
+  shielding   Int      @default(0)
+  promoted    Boolean  @default(false)
+  accountType String   @default("PREMIUM") // FREE | PREMIUM
+  world       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  huntSessions HuntSession[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// Catálogo: hunts, criaturas, itens, eventos
+// ─────────────────────────────────────────────
+
+model HuntLocation {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  city        String
+  region      String?
+  minLevel    Int      @default(1)
+  maxLevel    Int      @default(400)
+  description String
+  difficulty  String   @default("MEDIUM") // EASY | MEDIUM | HARD | EXTREME
+  tagsJson    String   @default("[]")
+  accent      String   @default("#e8b056")
+  createdAt   DateTime @default(now())
+
+  creatures HuntLocationCreature[]
+  sessions  HuntSession[]
+  routes    HuntRoute[]
+  waypoints Waypoint[]
+}
+
+model Creature {
+  id              String  @id @default(cuid())
+  slug            String  @unique
+  name            String
+  hp              Int
+  xp              Int
+  bestiaryClass   String?
+  weaknessesJson  String  @default("[]")
+  immunitiesJson  String  @default("[]")
+  notes           String?
+  isBoss          Boolean @default(false)
+
+  locations HuntLocationCreature[]
+  kills     SessionCreature[]
+  drops     CreatureDrop[]
+}
+
+model HuntLocationCreature {
+  huntLocationId String
+  creatureId     String
+  note           String?
+
+  huntLocation HuntLocation @relation(fields: [huntLocationId], references: [id], onDelete: Cascade)
+  creature     Creature     @relation(fields: [creatureId], references: [id], onDelete: Cascade)
+
+  @@id([huntLocationId, creatureId])
+}
+
+model Item {
+  id              String  @id @default(cuid())
+  slug            String  @unique
+  name            String
+  category        String  @default("VALUABLE") // VALUABLE | IMBUEMENT | CONSUMABLE | EQUIPMENT | OTHER
+  npcValue        Float   @default(0)
+  marketValue     Float?
+  imbuementTags   String  @default("") // ex: "mana-leech,life-leech"
+  notes           String?
+  isConsumable    Boolean @default(false)
+
+  drops    CreatureDrop[]
+  sessionDrops SessionItem[]
+  supplies SessionSupply[]
+}
+
+model CreatureDrop {
+  creatureId String
+  itemId     String
+  chance     String?
+
+  creature Creature @relation(fields: [creatureId], references: [id], onDelete: Cascade)
+  item     Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([creatureId, itemId])
+}
+
+model GameEvent {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  kind        String    @default("XP") // XP | LOOT | RESPAWN | SEASONAL | OTHER
+  description String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+
+  sessions HuntSessionEvent[]
+}
+
+// ─────────────────────────────────────────────
+// Sessões de caça
+// ─────────────────────────────────────────────
+
+model HuntSession {
+  id              String   @id @default(cuid())
+  userId          String
+  characterId     String
+  huntLocationId  String
+
+  title           String?
+  startedAt       DateTime
+  durationMinutes Int
+  source          String   @default("MANUAL") // MANUAL | IMPORT
+  visibility      String   @default("PRIVATE") // PRIVATE | PUBLIC
+
+  // métricas brutas
+  xpGained        Float
+  lootTotal       Float
+  suppliesTotal   Float
+  balance         Float
+
+  // métricas normalizadas por hora
+  xpPerHour       Float
+  lootPerHour     Float
+  suppliesPerHour Float
+  balancePerHour  Float
+  killsPerHour    Float?
+
+  // snapshot do personagem no momento da sessão
+  characterLevel  Int
+  vocation        String
+  promoted        Boolean  @default(false)
+  accountType     String   @default("PREMIUM")
+  world           String? // mundo em que a hunt foi feita (economia de loot é por mundo)
+  staminaPercent  Int      @default(100)
+
+  // contexto
+  area            String?
+  lootRule        String   @default("ALL") // ALL | VALUABLES | IMBUEMENT
+  pullsStrategy   String?
+  rotationJson    String   @default("[]")
+  equipmentJson   String   @default("{}")
+  imbuementsJson  String   @default("[]")
+  consumablesJson String   @default("[]")
+  hasImbuements   Boolean  @default(false)
+  notes           String?
+  strategyNotes   String?
+
+  // eventos: separa sessões de evento da média padrão
+  isEvent         Boolean  @default(false)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character    Character          @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  huntLocation HuntLocation       @relation(fields: [huntLocationId], references: [id], onDelete: Cascade)
+  events       HuntSessionEvent[]
+  kills        SessionCreature[]
+  drops        SessionItem[]
+  suppliesUsed SessionSupply[]
+
+  @@index([userId, startedAt])
+  @@index([huntLocationId, visibility, isEvent])
+  @@index([vocation, characterLevel])
+  @@index([world, visibility])
+}
+
+model HuntSessionEvent {
+  sessionId String
+  eventId   String
+
+  session HuntSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  event   GameEvent   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, eventId])
+}
+
+model SessionCreature {
+  id         String  @id @default(cuid())
+  sessionId  String
+  creatureId String?
+  name       String
+  quantity   Int
+  xpEach     Float?
+
+  session  HuntSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  creature Creature?   @relation(fields: [creatureId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+}
+
+model SessionItem {
+  id         String  @id @default(cuid())
+  sessionId  String
+  itemId     String?
+  name       String
+  quantity   Int
+  unitValue  Float   @default(0)
+  totalValue Float   @default(0)
+  valueType  String  @default("NPC") // NPC | MARKET | MIXED
+
+  session HuntSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  item    Item?       @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+}
+
+model SessionSupply {
+  id        String  @id @default(cuid())
+  sessionId String
+  itemId    String?
+  name      String
+  quantity  Int
+  totalCost Float   @default(0)
+
+  session HuntSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  item    Item?       @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+}
+
+// ─────────────────────────────────────────────
+// V3-ready: mapa interativo, waypoints e rotas
+// (tabelas já presentes para plugar o módulo sem migração destrutiva)
+// ─────────────────────────────────────────────
+
+model MapRegion {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  city        String?
+  description String?
+  boundsJson  String  @default("{}") // { minX, maxX, minY, maxY, minZ, maxZ }
+  backgroundUrl String?
+
+  waypoints Waypoint[]
+}
+
+model Waypoint {
+  id           String  @id @default(cuid())
+  mapRegionId  String
+  huntLocationId String?
+  name         String
+  x            Int
+  y            Int
+  z            Int
+  kind         String  @default("MARKER") // MARKER | SPAWN | STAIRS | ENTRANCE | EXIT | SAFE_SPOT
+  notes        String?
+
+  mapRegion    MapRegion     @relation(fields: [mapRegionId], references: [id], onDelete: Cascade)
+  huntLocation HuntLocation? @relation(fields: [huntLocationId], references: [id], onDelete: SetNull)
+
+  @@index([mapRegionId])
+}
+
+model HuntRoute {
+  id             String   @id @default(cuid())
+  huntLocationId String
+  name           String
+  description    String?
+  waypointsJson  String   @default("[]") // [{ x, y, z, label }]
+  createdAt      DateTime @default(now())
+
+  huntLocation HuntLocation @relation(fields: [huntLocationId], references: [id], onDelete: Cascade)
+
+  @@index([huntLocationId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Fiendish: criaturas "amaldiçoadas" do dia e seus spots no mapa.
+// Os dados são de atualização DIÁRIA e externa (TibiaWiki — página "Fiendish"
+// lista a criatura fiendish do dia e os locais). A tabela fica vazia até rodar
+// scripts/scrape-fiendish.ts; o /map consome via src/features/fiendish/queries.ts.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model FiendishSpot {
+  id           String    @id @default(cuid())
+  slug         String    @unique
+  name         String
+  creatureSlug String? // slug do catálogo (Creature.slug) quando houver
+  x            Int
+  y            Int
+  z            Int
+  notes        String?
+  source       String    @default("TIBIAWIKI") // TIBIAWIKI | MANUAL
+  lastSeenAt   DateTime? // última vez que a criatura fiendish apareceu aqui
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([creatureSlug])
+  @@index([z])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Charms (bestiary): catálogo de charms desbloqueáveis.
+// pointsCost fica null até curadoria externa (TibiaWiki lista o custo em
+// charm points de cada charm) — não inventamos valores.
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Charm {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String?
+  pointsCost  Int? // custo em charm points (fonte externa: TibiaWiki)
+  icon        String? // nome do ícone local, se houver
+  createdAt   DateTime @default(now())
+
+  @@index([name])
+}
