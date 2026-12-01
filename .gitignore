@@ -15,5 +15,10 @@ next-env.d.ts
 .tmp*
 *.log
 
+# Credenciais Firebase — NUNCA commitar
+*firebase-adminsdk*.json
+firebase-service-account.json
+serviceAccountKey.json
+
 .vercel
 .env*
