@@ -4,6 +4,52 @@ import { apiError, apiUser, apiValidationError, readJson, sameOrigin } from "@/l
 import { huntSessionSchema } from "@/lib/validation";
 import { computeSessionMetrics } from "@/lib/metrics";
 
+/**
+ * Listagem pública (somente leitura, sem autenticação) usada como fallback do
+ * firestore-sync quando o Firebase não está configurado. Só expõe sessões
+ * PUBLIC com campos resumidos.
+ */
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  if (searchParams.get("visibility") !== "PUBLIC") {
+    return apiError("Apenas listagem pública é permitida.", 403);
+  }
+  const limitParam = Number(searchParams.get("limit") ?? 20);
+  const take = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 20;
+  const sessions = await db.huntSession.findMany({
+    where: { visibility: "PUBLIC" },
+    orderBy: { startedAt: "desc" },
+    take,
+    select: {
+      id: true,
+      title: true,
+      startedAt: true,
+      durationMinutes: true,
+      xpGained: true,
+      lootTotal: true,
+      balance: true,
+      visibility: true,
+      huntLocation: { select: { name: true, slug: true } },
+      user: { select: { name: true } },
+    },
+  });
+  return NextResponse.json({
+    ok: true,
+    sessions: sessions.map((session) => ({
+      id: session.id,
+      title: session.title,
+      startedAt: session.startedAt.toISOString(),
+      durationMinutes: session.durationMinutes,
+      xpGained: session.xpGained,
+      lootTotal: session.lootTotal,
+      balance: session.balance,
+      visibility: session.visibility,
+      huntName: session.huntLocation.name,
+      ownerName: session.user.name,
+    })),
+  });
+}
+
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return apiError("Origem inválida.", 403);
   const user = await apiUser();

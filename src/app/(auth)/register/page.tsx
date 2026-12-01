@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { AuthForm } from "@/components/auth-form";
+import { FirebaseAuthButtons } from "@/components/firebase-auth-buttons";
 import { Card } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 
@@ -62,6 +63,7 @@ export default async function RegisterPage() {
         <div className="mt-6">
           <AuthForm mode="register" />
         </div>
+        <FirebaseAuthButtons mode="register" />
         <p className="mt-6 text-[10px] leading-relaxed text-ink-600">
           Seus dados ficam no banco local do projeto. Este é um app independente, não afiliado à CipSoft.
         </p>
