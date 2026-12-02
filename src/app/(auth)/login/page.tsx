@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { isDatabaseConfigured } from "@/lib/db";
 import { AuthForm } from "@/components/auth-form";
 import { FirebaseAuthButtons } from "@/components/firebase-auth-buttons";
 import { FirebaseAuthRedirect } from "@/components/firebase-auth-redirect";
@@ -54,17 +55,26 @@ export default async function LoginPage({
           ))}
         </ul>
 
-        <div className="mt-8 flex items-center gap-2 rounded-lg border border-white/[0.06] bg-ink-900/50 px-3.5 py-3 text-xs text-ink-400">
-          <Icon name="info" size={14} className="shrink-0 text-ink-500" />
-          A conta demo já vem com personagens, hunts e comparações prontas.
-        </div>
+        {isDatabaseConfigured ? (
+          <div className="mt-8 flex items-center gap-2 rounded-lg border border-white/[0.06] bg-ink-900/50 px-3.5 py-3 text-xs text-ink-400">
+            <Icon name="info" size={14} className="shrink-0 text-ink-500" />
+            A conta demo já vem com personagens, hunts e comparações prontas.
+          </div>
+        ) : (
+          <div className="mt-8 flex items-center gap-2 rounded-lg border border-arcane-accent/25 bg-arcane-accent/[0.08] px-3.5 py-3 text-xs text-ink-300">
+            <Icon name="info" size={14} className="shrink-0 text-arcane-accent" />
+            Em produção, o acesso é feito com sua conta Google (Firebase Auth) — use o botão abaixo.
+          </div>
+        )}
       </div>
 
       <Card className="p-6 sm:p-7">
         <h2 className="font-display text-xl font-semibold tracking-wide text-ink-100">Entrar</h2>
-        <p className="mt-1 text-xs text-ink-400">Use sua conta ou a demo para explorar o app.</p>
+        <p className="mt-1 text-xs text-ink-400">
+          {isDatabaseConfigured ? "Use sua conta ou a demo para explorar o app." : "Entre com sua conta Google para acessar seu diário."}
+        </p>
         <div className="mt-6">
-          <AuthForm mode="login" nextPath={nextPath} />
+          <AuthForm mode="login" nextPath={nextPath} showDemo={isDatabaseConfigured} />
         </div>
         <FirebaseAuthButtons mode="login" nextPath={nextPath} />
         <p className="mt-6 text-[10px] leading-relaxed text-ink-600">

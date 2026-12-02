@@ -13,7 +13,16 @@ interface ApiError {
   errors?: Record<string, string>;
 }
 
-export function AuthForm({ mode, nextPath }: { mode: Mode; nextPath?: string }) {
+export function AuthForm({
+  mode,
+  nextPath,
+  showDemo = true,
+}: {
+  mode: Mode;
+  nextPath?: string;
+  /** false em produção (sem banco local): esconde o atalho da conta demo. */
+  showDemo?: boolean;
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState(mode === "login" ? "" : "");
@@ -123,14 +132,16 @@ export function AuthForm({ mode, nextPath }: { mode: Mode; nextPath?: string }) 
 
       {mode === "login" ? (
         <>
-          <button
-            type="button"
-            onClick={fillDemo}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-ember-400/25 px-3 py-2.5 text-xs text-ember-200/90 transition-colors hover:bg-ember-400/[0.06]"
-          >
-            <Icon name="sparkles" size={14} />
-            Preencher com a conta demo
-          </button>
+          {showDemo ? (
+            <button
+              type="button"
+              onClick={fillDemo}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-ember-400/25 px-3 py-2.5 text-xs text-ember-200/90 transition-colors hover:bg-ember-400/[0.06]"
+            >
+              <Icon name="sparkles" size={14} />
+              Preencher com a conta demo
+            </button>
+          ) : null}
           <p className="text-center text-xs text-ink-500">
             Ainda não tem conta?{" "}
             <Link href="/register" className="font-medium text-ember-300 hover:text-ember-200">

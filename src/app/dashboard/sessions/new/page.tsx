@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, isDatabaseConfigured } from "@/lib/db";
 import { getCharactersBasic } from "@/lib/characters-store";
+import { getStaticEventOptions, getStaticHuntOptions, getStaticItemOptions } from "@/lib/catalog";
 import { PageHeader, buttonStyles, EmptyState } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { SessionForm } from "@/components/session-form";
@@ -13,22 +14,31 @@ export const metadata = { title: "Nova sessão" };
 export default async function NewSessionPage() {
   const user = await requireUser("/dashboard/sessions/new");
 
-  const [characters, hunts, items, events] = await Promise.all([
-    getCharactersBasic(user.id),
-    db.huntLocation.findMany({
-      orderBy: { name: "asc" },
-      include: {
-        creatures: {
-          include: { creature: { select: { id: true, name: true, xp: true } } },
-        },
-      },
-    }),
-    db.item.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, npcValue: true, marketValue: true, category: true, isConsumable: true },
-    }),
-    db.gameEvent.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, kind: true } }),
-  ]);
+  // Sem banco relacional (ex.: Vercel sem DATABASE_URL), os seletores usam o
+  // catálogo estático de src/lib/catalog.ts como fallback completo.
+  const [characters, hunts, items, events] = isDatabaseConfigured
+    ? await Promise.all([
+        getCharactersBasic(user.id),
+        db.huntLocation.findMany({
+          orderBy: { name: "asc" },
+          include: {
+            creatures: {
+              include: { creature: { select: { id: true, name: true, xp: true } } },
+            },
+          },
+        }),
+        db.item.findMany({
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, npcValue: true, marketValue: true, category: true, isConsumable: true },
+        }),
+        db.gameEvent.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, kind: true } }),
+      ])
+    : [
+        await getCharactersBasic(user.id),
+        getStaticHuntOptions(),
+        getStaticItemOptions(),
+        getStaticEventOptions(),
+      ];
 
   return (
     <>
@@ -66,11 +76,11 @@ export default async function NewSessionPage() {
             city: hunt.city,
             minLevel: hunt.minLevel,
             maxLevel: hunt.maxLevel,
-            creatures: hunt.creatures.map((entry) => ({
-              id: entry.creature.id,
-              name: entry.creature.name,
-              xp: entry.creature.xp,
-            })),
+            creatures: hunt.creatures.map((entry) =>
+              "creature" in entry
+                ? { id: entry.creature.id, name: entry.creature.name, xp: entry.creature.xp }
+                : { id: entry.id, name: entry.name, xp: entry.xp },
+            ),
           }))}
           items={items}
           events={events}

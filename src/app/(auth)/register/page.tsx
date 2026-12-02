@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { isDatabaseConfigured } from "@/lib/db";
 import { AuthForm } from "@/components/auth-form";
 import { FirebaseAuthButtons } from "@/components/firebase-auth-buttons";
 import { FirebaseAuthRedirect } from "@/components/firebase-auth-redirect";
@@ -63,11 +64,20 @@ export default async function RegisterPage() {
         <h2 className="font-display text-xl font-semibold tracking-wide text-ink-100">Criar conta</h2>
         <p className="mt-1 text-xs text-ink-400">Leva menos de um minuto. Sem cartão.</p>
         <div className="mt-6">
-          <AuthForm mode="register" />
+          <AuthForm mode="register" showDemo={isDatabaseConfigured} />
         </div>
         <FirebaseAuthButtons mode="register" />
+        {!isDatabaseConfigured ? (
+          <p className="mt-4 flex items-start gap-2 rounded-lg border border-arcane-accent/25 bg-arcane-accent/[0.08] px-3 py-2.5 text-[11px] leading-relaxed text-ink-300">
+            <Icon name="info" size={13} className="mt-0.5 shrink-0 text-arcane-accent" />
+            Em produção, sua conta é criada com o login do Google (Firebase Auth) pelo botão acima — o
+            cadastro por e-mail/senha funciona apenas no ambiente local com banco configurado.
+          </p>
+        ) : null}
         <p className="mt-6 text-[10px] leading-relaxed text-ink-600">
-          Seus dados ficam no banco local do projeto. Este é um app independente, não afiliado à CipSoft.
+          {isDatabaseConfigured
+            ? "Seus dados ficam no banco local do projeto. Este é um app independente, não afiliado à CipSoft."
+            : "Seus dados ficam no Firebase do projeto. Este é um app independente, não afiliado à CipSoft."}
         </p>
         <div className="mt-4 border-t border-white/[0.06] pt-4">
           <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-ink-500 hover:text-ink-300">

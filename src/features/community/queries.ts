@@ -1,4 +1,8 @@
-import { db } from "@/lib/db";
+import { db, isDatabaseConfigured } from "@/lib/db";
+import { getStaticHuntCards, STATIC_CREATURES, STATIC_ITEMS } from "@/lib/catalog";
+
+const STATIC_CREATURE_COUNT = STATIC_CREATURES.length;
+const STATIC_ITEM_COUNT = STATIC_ITEMS.length;
 import boostedJson from "@/features/boosted/boosted.json";
 import type { GameEvent, HuntLocation } from "@prisma/client";
 import { average, round } from "@/lib/metrics";
@@ -83,6 +87,32 @@ export async function getCommunityCatalog(filters: CommunityFilters): Promise<{
   totalHunts: number;
   updatedAt: Date;
 }> {
+  // Sem banco relacional (ex.: Vercel sem DATABASE_URL): catálogo estático de
+  // fallback (src/lib/catalog.ts) — hunts reais do seed, métricas zeradas.
+  if (!isDatabaseConfigured) {
+    const staticCards = getStaticHuntCards().map((card) => ({
+      ...card,
+      vocations: [] as Vocation[],
+      difficulty: card.difficulty as Difficulty,
+    }));
+    const query = filters.q.toLowerCase();
+    const filteredCards = query
+      ? staticCards.filter(
+          (card) =>
+            `${card.name} ${card.city}`.toLowerCase().includes(query) ||
+            card.creatures.some((c) => c.name.toLowerCase().includes(query)),
+        )
+      : staticCards;
+    return {
+      hunts: filteredCards,
+      totalSessions: 0,
+      matchingSessions: 0,
+      eventCount: 0,
+      totalHunts: staticCards.length,
+      updatedAt: new Date(),
+    };
+  }
+
   const [hunts, sessions, eventCount, totalSessions, huntCreatures] = await Promise.all([
     db.huntLocation.findMany({ orderBy: { name: "asc" } }),
     db.huntSession.findMany({
@@ -342,6 +372,20 @@ export async function getPlatformStats(): Promise<{
   avgXpPerHour: number;
   avgProfitPerHour: number;
 }> {
+  // Sem banco relacional: contagens do catálogo estático, métricas zeradas.
+  if (!isDatabaseConfigured) {
+    const staticCards = getStaticHuntCards();
+    return {
+      sessions: 0,
+      publicSessions: 0,
+      hunts: staticCards.length,
+      creatures: STATIC_CREATURE_COUNT,
+      items: STATIC_ITEM_COUNT,
+      characters: 0,
+      avgXpPerHour: 0,
+      avgProfitPerHour: 0,
+    };
+  }
   const [sessions, publicSessions, hunts, creatures, items, characters, aggregate] = await Promise.all([
     db.huntSession.count(),
     db.huntSession.count({ where: { visibility: "PUBLIC" } }),

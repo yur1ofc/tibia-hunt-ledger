@@ -8,7 +8,7 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
  * - sem DATABASE_URL (ex.: produção na Vercel antes da migração completa),
  *   não estoura 500: as leituras devolvem resultado vazio e as páginas
  *   renderizam estados vazios; o compartilhamento público cai no Firestore
- *   (ver src/lib/firestore-sync.ts e o fallback do GET /api/sessions).
+ *   (ver o fallback do GET /api/sessions e src/lib/characters-store.ts).
  */
 export const isDatabaseConfigured = Boolean(process.env.DATABASE_URL);
 

@@ -55,26 +55,22 @@ npx vercel env add FIREBASE_PRIVATE_KEY production   # cole a chave com \n liter
 ```
 Repita trocando `production` por `preview` e `development`. Depois: `git push` (redeploy automático) ou `npx vercel --prod`.
 
-### Firestore — regras de segurança sugeridas (coleção `sharedHuntSessions`)
+### Firestore — regras de segurança (coleções server-side; ver `firestore.rules`)
 ```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /sharedHuntSessions/{doc} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
-    }
-  }
-}
+// authSessions, characters e huntSessions: clientes NUNCA leem/escrevem —
+// todo acesso é via Admin SDK no servidor (allow read, write: if false).
+// `huntSessions` é a coleção usada pelo fallback de produção (POST/GET
+// /api/sessions sem DATABASE_URL).
 ```
 
 ### Onde o código já está ligado
 - `src/lib/firebase-client.ts` — init client-side seguro (SSR-safe, analytics só no browser).
 - `src/components/firebase-auth-provider.tsx` — provider montado no layout raiz; `useFirebaseAuth()` dá `user`, `signInWithGoogle`, `signInWithEmail`, `signUpWithEmail`, `logout`.
 - `src/components/firebase-auth-buttons.tsx` — botões Google + e-mail/senha em `/login` e `/register` (não renderiza nada se o Firebase não estiver configurado → fallback local continua).
-- `src/lib/firestore-sync.ts` — `pushSharedHuntSession` (grava com `ownerId` do usuário logado) e `listSharedHuntSessions`, com fallback para `GET /api/sessions?visibility=PUBLIC`.
+- `src/app/api/sessions/route.ts` — sem banco relacional, grava/lê a coleção `huntSessions` via Admin SDK (o GET público lista `visibility == "PUBLIC"`).
+- `src/lib/characters-store.ts` — personagens persistem na coleção `characters` via Admin SDK quando não há `DATABASE_URL`.
 - `src/lib/firebase-admin.ts` — Admin SDK (server) com `getFirestoreDb()`.
+- `scripts/rotate-firebase-key.mjs` — rotaciona `FIREBASE_PRIVATE_KEY`/`FIREBASE_CLIENT_EMAIL` no `.env.local` e na Vercel (production/preview/development) sem imprimir a chave.
 
 ## Status
 

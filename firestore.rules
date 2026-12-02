@@ -24,18 +24,5 @@ service cloud.firestore {
         && resource.data.ownerId == request.auth.uid;
     }
 
-    // Sessões de hunt compartilhadas:
-    // - leitura: pública somente para documentos PUBLIC, ou o dono autenticado
-    //   (a listagem pública filtra visibility == "PUBLIC" no cliente/servidor)
-    // - create: usuário autenticado, e o dono registrado é o próprio uid
-    // - update/delete: somente o dono (ownerId == request.auth.uid)
-    match /sharedHuntSessions/{doc} {
-      allow read: if resource.data.visibility == "PUBLIC"
-        || (request.auth != null && resource.data.ownerId == request.auth.uid);
-      allow create: if request.auth != null
-        && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if request.auth != null
-        && resource.data.ownerId == request.auth.uid;
-    }
   }
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { db, isDatabaseConfigured } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 import { apiError, readJson, sameOrigin } from "@/lib/api";
@@ -13,6 +13,13 @@ export async function POST(request: Request) {
   if (!parsed.success) return apiError("Informe e-mail e senha válidos.", 422);
 
   const { email, password } = parsed.data;
+
+  // Sem banco relacional (ex.: produção na Vercel), o login por e-mail/senha não
+  // está disponível — nesse ambiente o acesso é via Google (Firebase Auth).
+  if (!isDatabaseConfigured) {
+    return apiError("Neste ambiente, entre com sua conta Google (botão acima).", 503);
+  }
+
   const user = await db.user.findUnique({ where: { email } });
   if (!user) return apiError("E-mail ou senha incorretos.", 401);
 

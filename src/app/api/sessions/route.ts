@@ -8,7 +8,7 @@ import type { SessionView } from "@/features/sessions/dto";
 
 /**
  * Listagem pública (somente leitura, sem autenticação) usada como fallback do
- * firestore-sync quando o Firebase não está configurado. Só expõe sessões
+ * Firestore (Admin SDK) quando o Firebase está configurado. Só expõe sessões
  * PUBLIC com campos resumidos.
  */
 export async function GET(request: Request) {
@@ -20,33 +20,54 @@ export async function GET(request: Request) {
   const take = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 20;
 
   // Fallback Firestore (Admin SDK) quando o banco relacional não está
-  // configurado (ex.: produção na Vercel) — lê sharedHuntSessions públicas.
+  // configurado (ex.: produção na Vercel) — lê huntSessions com visibility PUBLIC
+  // (mesma coleção que o POST grava nesse modo).
   if (!isDatabaseConfigured) {
     try {
       const firestore = await getFirestoreDb();
       if (!firestore) return NextResponse.json({ ok: true, sessions: [] });
       const snapshot = await firestore
-        .collection("sharedHuntSessions")
+        .collection("huntSessions")
         .where("visibility", "==", "PUBLIC")
         .orderBy("createdAt", "desc")
         .limit(take)
         .get();
+      const toIso = (value: unknown): string | null => {
+        if (!value) return null;
+        if (typeof value === "string") return value;
+        if (typeof value === "object" && "toDate" in value && typeof (value as { toDate: () => Date }).toDate === "function") {
+          return (value as { toDate: () => Date }).toDate().toISOString();
+        }
+        return null;
+      };
       return NextResponse.json({
       ok: true,
       sessions: snapshot.docs.map((doc) => {
         const data = doc.data();
-        const createdAt = data.createdAt as { toDate?: () => Date } | undefined;
+        let view: Record<string, any> | null = null;
+        if (typeof data.view === "string") {
+          try {
+            view = JSON.parse(data.view) as Record<string, any>;
+          } catch {
+            view = null;
+          }
+        }
+        const huntName =
+          (data.huntName as string | undefined) ??
+          (view?.hunt?.name as string | undefined) ??
+          (view?.area as string | undefined) ??
+          "";
         return {
           id: doc.id,
           title: (data.title as string | null) ?? null,
-          startedAt: createdAt?.toDate ? createdAt.toDate().toISOString() : null,
-          durationMinutes: Number(data.durationMinutes ?? 0),
-          xpGained: Number(data.xpGained ?? 0),
-          lootTotal: Number(data.lootTotal ?? 0),
-          balance: Number(data.balance ?? 0),
+          startedAt: toIso(data.startedAt) ?? toIso(view?.startedAt) ?? toIso(data.createdAt),
+          durationMinutes: Number(data.durationMinutes ?? view?.durationMinutes ?? 0),
+          xpGained: Number(data.xpGained ?? view?.xpGained ?? 0),
+          lootTotal: Number(data.lootTotal ?? view?.lootTotal ?? 0),
+          balance: Number(data.balance ?? view?.balance ?? 0),
           visibility: String(data.visibility ?? "PUBLIC"),
-          huntName: String(data.huntName ?? ""),
-          ownerName: String(data.ownerName ?? "anon"),
+          huntName: String(huntName),
+          ownerName: String(data.ownerName ?? view?.authorName ?? "anon"),
         };
       }),
       });

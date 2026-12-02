@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { db, isDatabaseConfigured } from "@/lib/db";
 import { createSession } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { apiError, apiValidationError, readJson, sameOrigin } from "@/lib/api";
@@ -13,6 +13,16 @@ export async function POST(request: Request) {
   if (!parsed.success) return apiValidationError(parsed.error);
 
   const { name, email, password } = parsed.data;
+
+  // Sem banco relacional (ex.: produção na Vercel), o cadastro por e-mail/senha
+  // não está disponível — nesse ambiente o acesso é via Google (Firebase Auth).
+  if (!isDatabaseConfigured) {
+    return apiError(
+      "Neste ambiente o cadastro é feito com sua conta Google (botão acima).",
+      503,
+      { errors: { email: "Use o login com Google neste ambiente." } },
+    );
+  }
 
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) {

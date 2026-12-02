@@ -6,6 +6,7 @@ import { BoostedCard } from "@/components/boosted-card";
 import { getCommunityHighlights, getPlatformStats } from "@/features/community/queries";
 import { formatCompact, formatGp, formatInt } from "@/lib/format";
 import { VOCATIONS } from "@/lib/domain";
+import { isDatabaseConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -50,19 +51,22 @@ const STEPS = [
 
 export default async function LandingPage() {
   const [stats, highlights] = await Promise.all([getPlatformStats(), getCommunityHighlights(3)]);
+  const dbOn = isDatabaseConfigured;
 
   return (
     <>
       {/* ── Hero ─────────────────────────────── */}
       <section className="relative overflow-hidden border-b border-white/[0.05]">
         <div className="pointer-events-none absolute inset-0 hl-grid-bg" />
-        <div className="relative mx-auto grid w-full max-w-7xl gap-14 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:pb-28 lg:pt-24">
+        <div
+          className={`relative mx-auto grid w-full max-w-7xl gap-14 px-4 pb-20 pt-16 sm:px-6 lg:items-center lg:pb-28 lg:pt-24 ${dbOn ? "lg:grid-cols-[1.15fr_0.85fr]" : ""}`}
+        >
           <div className="animate-fade-up">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="gold" icon="sparkles">
                 Diário + análise para Tibia
               </Badge>
-              <Badge tone="neutral">seed pronta para explorar</Badge>
+              {dbOn ? <Badge tone="neutral">seed pronta para explorar</Badge> : null}
             </div>
 
             <h1 className="mt-6 font-display text-[2.6rem] font-semibold leading-[1.08] tracking-wide text-ink-100 sm:text-6xl">
@@ -95,24 +99,31 @@ export default async function LandingPage() {
                 <Icon name="check" size={12} className="text-emerald-accent" />
                 Grátis, sem cartão
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Icon name="check" size={12} className="text-emerald-accent" />
-                Dados locais (SQLite)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Icon name="check" size={12} className="text-emerald-accent" />
-                Conta demo pronta
-              </span>
+              {dbOn ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon name="check" size={12} className="text-emerald-accent" />
+                    Dados locais (SQLite)
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon name="check" size={12} className="text-emerald-accent" />
+                    Conta demo pronta
+                  </span>
+                </>
+              ) : null}
             </div>
 
-            <Card className="mt-8 inline-flex flex-wrap items-center gap-x-4 gap-y-1.5 border-ember-400/20 bg-ember-400/[0.05] px-4 py-3 text-[12px]">
-              <span className="font-semibold text-ember-200">Conta de demonstração</span>
-              <span className="font-mono text-ink-300">demo@huntledger.gg</span>
-              <span className="font-mono text-ink-300">demo1234</span>
-            </Card>
+            {dbOn ? (
+              <Card className="mt-8 inline-flex flex-wrap items-center gap-x-4 gap-y-1.5 border-ember-400/20 bg-ember-400/[0.05] px-4 py-3 text-[12px]">
+                <span className="font-semibold text-ember-200">Conta de demonstração</span>
+                <span className="font-mono text-ink-300">demo@huntledger.gg</span>
+                <span className="font-mono text-ink-300">demo1234</span>
+              </Card>
+            ) : null}
           </div>
 
-          {/* Dashboard preview */}
+          {/* Dashboard preview (mock — só com banco local/SQLite) */}
+          {dbOn ? (
           <div className="relative animate-fade-up lg:justify-self-end">
             <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-tr from-ember-400/15 via-transparent to-arcane-accent/15 blur-2xl" />
             <Card className="w-full max-w-md overflow-hidden p-0">
@@ -192,6 +203,7 @@ export default async function LandingPage() {
               </div>
             </Card>
           </div>
+          ) : null}
         </div>
       </section>
 
@@ -371,12 +383,14 @@ Mana Potion         518  25,900`}</code>
                 <Icon name="arrow-right" size={17} />
               </Link>
               <Link href="/login" className={buttonStyles("secondary", "lg")}>
-                Entrar com a demo
+                {dbOn ? "Entrar com a demo" : "Entrar"}
               </Link>
             </div>
-            <p className="mt-5 text-[11px] text-ink-600">
-              demo@huntledger.gg · demo1234 — histórico completo já populado
-            </p>
+            {dbOn ? (
+              <p className="mt-5 text-[11px] text-ink-600">
+                demo@huntledger.gg · demo1234 — histórico completo já populado
+              </p>
+            ) : null}
           </div>
         </Card>
       </section>
