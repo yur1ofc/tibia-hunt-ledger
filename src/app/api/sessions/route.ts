@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { db, isDatabaseConfigured } from "@/lib/db";
+import { getFirestoreDb } from "@/lib/firebase-admin";
 import { apiError, apiUser, apiValidationError, readJson, sameOrigin } from "@/lib/api";
 import { huntSessionSchema } from "@/lib/validation";
 import { computeSessionMetrics } from "@/lib/metrics";
@@ -16,6 +17,39 @@ export async function GET(request: Request) {
   }
   const limitParam = Number(searchParams.get("limit") ?? 20);
   const take = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 20;
+
+  // Fallback Firestore (Admin SDK) quando o banco relacional não está
+  // configurado (ex.: produção na Vercel) — lê sharedHuntSessions públicas.
+  if (!isDatabaseConfigured) {
+    const firestore = await getFirestoreDb();
+    if (!firestore) return NextResponse.json({ ok: true, sessions: [] });
+    const snapshot = await firestore
+      .collection("sharedHuntSessions")
+      .where("visibility", "==", "PUBLIC")
+      .orderBy("createdAt", "desc")
+      .limit(take)
+      .get();
+    return NextResponse.json({
+      ok: true,
+      sessions: snapshot.docs.map((doc) => {
+        const data = doc.data();
+        const createdAt = data.createdAt as { toDate?: () => Date } | undefined;
+        return {
+          id: doc.id,
+          title: (data.title as string | null) ?? null,
+          startedAt: createdAt?.toDate ? createdAt.toDate().toISOString() : null,
+          durationMinutes: Number(data.durationMinutes ?? 0),
+          xpGained: Number(data.xpGained ?? 0),
+          lootTotal: Number(data.lootTotal ?? 0),
+          balance: Number(data.balance ?? 0),
+          visibility: String(data.visibility ?? "PUBLIC"),
+          huntName: String(data.huntName ?? ""),
+          ownerName: String(data.ownerName ?? "anon"),
+        };
+      }),
+    });
+  }
+
   const sessions = await db.huntSession.findMany({
     where: { visibility: "PUBLIC" },
     orderBy: { startedAt: "desc" },
