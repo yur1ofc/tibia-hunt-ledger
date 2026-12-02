@@ -503,10 +503,10 @@ export function InteractiveMap({
           busca da criatura. O arredondamento agora é aplicado nos filhos (toolbar em
           cima, mapa embaixo) e o toolbar usa z-[1100] para ficar acima dos panes do
           Leaflet (que vão até z-index 1000 no mesmo contexto de empilhamento). */}
-      <div className="rounded-2xl border border-white/[0.06] bg-ink-950">
+      <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-ink-950">
         <div className="relative z-[1100] flex flex-wrap items-center gap-2 rounded-t-2xl border-b border-white/[0.06] bg-ink-900/80 px-4 py-2.5">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">Andar (z)</span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex min-w-0 gap-1 overflow-x-auto lg:flex-wrap lg:overflow-visible">
             {ALL_FLOORS.map((z) => (
               <button
                 key={z}
@@ -514,7 +514,7 @@ export function InteractiveMap({
                 onClick={() => setFloor(z)}
                 title={z === SURFACE_FLOOR ? "Superfície (z=7)" : `Andar ${z}`}
                 className={cn(
-                  "rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors",
+                  "shrink-0 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors",
                   z === activeFloor
                     ? "border-ember-400/40 bg-ember-400/10 text-ember-200"
                     : z === SURFACE_FLOOR
@@ -527,7 +527,7 @@ export function InteractiveMap({
               </button>
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-lg:w-full">
             <div className="relative">
               <input
                 type="text"
@@ -540,7 +540,7 @@ export function InteractiveMap({
                   }
                 }}
                 placeholder="Buscar criatura…"
-                className="w-[150px] rounded-md border border-white/10 bg-ink-900 px-2 py-1 text-[11px] text-ink-200 outline-none transition-colors placeholder:text-ink-600 hover:border-white/[0.2]"
+                className="w-[150px] max-lg:w-full max-lg:max-w-none rounded-md border border-white/10 bg-ink-900 px-2 py-1 text-[11px] text-ink-200 outline-none transition-colors placeholder:text-ink-600 hover:border-white/[0.2]"
                 title="Buscar criatura pelo nome (Enter seleciona a primeira)"
               />
               {searchQuery.trim() && (
@@ -583,7 +583,7 @@ export function InteractiveMap({
             <select
               value={creatureFilter ?? ""}
               onChange={(e) => selectCreature(e.target.value || null)}
-              className="max-w-[180px] rounded-md border border-white/10 bg-ink-900 px-2 py-1 text-[11px] font-semibold text-ink-200 outline-none transition-colors hover:border-white/[0.2]"
+              className="w-full max-w-full rounded-md border border-white/10 bg-ink-900 px-2 py-1 text-[11px] font-semibold text-ink-200 outline-none transition-colors hover:border-white/[0.2] sm:w-auto sm:max-w-[180px]"
               title="Filtrar spawns por criatura"
             >
               <option value="">Todas as criaturas</option>
@@ -614,7 +614,7 @@ export function InteractiveMap({
             <select
               value={itemFilter ?? ""}
               onChange={(e) => setItemFilter(e.target.value || null)}
-              className="max-w-[210px] rounded-md border border-white/10 bg-ink-900 px-2 py-1 text-[11px] font-semibold text-ink-200 outline-none transition-colors hover:border-white/[0.2]"
+              className="w-full max-w-full rounded-md border border-white/10 bg-ink-900 px-2 py-1 text-[11px] font-semibold text-ink-200 outline-none transition-colors hover:border-white/[0.2] sm:w-auto sm:max-w-[210px]"
               title="Destacar no mapa os spawns das criaturas que dropam este item (loot / delivery task)"
             >
               <option value="">Destacar item…</option>
@@ -713,7 +713,7 @@ export function InteractiveMap({
         />
       </div>
 
-      <div className="rounded-2xl border border-white/[0.06] bg-ink-850/80 p-4">
+      <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-ink-850/80 p-4">
         <h2 className="font-display text-base font-semibold text-ink-100">
           {selectedId ? "Ponto selecionado" : activeCreatureName ? `Spawns: ${activeCreatureName}` : "Pontos do andar"}
         </h2>

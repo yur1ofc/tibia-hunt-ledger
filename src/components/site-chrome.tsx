@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { Avatar, buttonStyles } from "@/components/ui/primitives";
 import { Icon, LogoMark } from "@/components/ui/icons";
+import { MobileMenu } from "@/components/mobile-menu";
 
 const NAV = [
   { href: "/hunts", label: "Hunts" },
@@ -19,7 +20,7 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-3 no-tap-highlight">
           <LogoMark size={34} />
           <span className="font-display text-lg font-semibold tracking-[0.08em] text-ink-100">
@@ -63,22 +64,10 @@ export async function SiteHeader() {
           )}
         </div>
 
-        <details className="relative md:hidden">
-          <summary className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-ink-200 [&::-webkit-details-marker]:hidden">
-            <Icon name="menu" size={18} />
-          </summary>
-          <div className="absolute right-0 top-11 w-60 rounded-xl border border-white/10 bg-ink-850 p-2 shadow-2xl">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="block rounded-lg px-3 py-2.5 text-sm text-ink-200 hover:bg-white/[0.05]"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div className="my-2 h-px bg-white/10" />
-            {user ? (
+        <MobileMenu
+          sections={[{ items: NAV }]}
+          actions={
+            user ? (
               <Link
                 href="/dashboard"
                 className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-ember-300 hover:bg-white/[0.05]"
@@ -87,7 +76,7 @@ export async function SiteHeader() {
                 Meu dashboard
               </Link>
             ) : (
-              <div className="grid gap-2 p-1">
+              <div className="grid gap-2">
                 <Link href="/login" className={buttonStyles("secondary", "sm")}>
                   Entrar
                 </Link>
@@ -95,9 +84,9 @@ export async function SiteHeader() {
                   Criar conta
                 </Link>
               </div>
-            )}
-          </div>
-        </details>
+            )
+          }
+        />
       </div>
     </header>
   );

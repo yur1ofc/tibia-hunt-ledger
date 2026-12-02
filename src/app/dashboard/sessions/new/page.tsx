@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getCharactersBasic } from "@/lib/characters-store";
 import { PageHeader, buttonStyles, EmptyState } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 import { SessionForm } from "@/components/session-form";
@@ -13,11 +14,7 @@ export default async function NewSessionPage() {
   const user = await requireUser("/dashboard/sessions/new");
 
   const [characters, hunts, items, events] = await Promise.all([
-    db.character.findMany({
-      where: { userId: user.id },
-      orderBy: { level: "desc" },
-      select: { id: true, name: true, vocation: true, level: true, accountType: true },
-    }),
+    getCharactersBasic(user.id),
     db.huntLocation.findMany({
       orderBy: { name: "asc" },
       include: {

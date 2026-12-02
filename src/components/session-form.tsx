@@ -613,14 +613,24 @@ export function SessionForm({
           </Field>
 
           <Field label="Local da hunt" htmlFor="hunt" error={fieldErrors.huntLocationId}>
-            <Select id="hunt" value={huntId} onChange={(event) => setHuntId(event.target.value)} required>
-              {hunts.length === 0 ? <option value="">Nenhum local</option> : null}
-              {hunts.map((hunt) => (
-                <option key={hunt.id} value={hunt.id}>
-                  {hunt.name} · {hunt.city}
-                </option>
-              ))}
-            </Select>
+            {hunts.length === 0 ? (
+              <Input
+                id="hunt"
+                value={huntId}
+                onChange={(event) => setHuntId(event.target.value)}
+                placeholder="Nome do local da hunt"
+                maxLength={80}
+                required
+              />
+            ) : (
+              <Select id="hunt" value={huntId} onChange={(event) => setHuntId(event.target.value)} required>
+                {hunts.map((hunt) => (
+                  <option key={hunt.id} value={hunt.id}>
+                    {hunt.name} · {hunt.city}
+                  </option>
+                ))}
+              </Select>
+            )}
           </Field>
 
           <Field label="Título (opcional)" htmlFor="title" hint="Ex.: “Teste com crit + leech”">

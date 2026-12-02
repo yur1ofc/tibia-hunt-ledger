@@ -1,5 +1,6 @@
 import { db, isDatabaseConfigured } from "@/lib/db";
 import { getFirestoreDb } from "@/lib/firebase-admin";
+import { getCharactersWithStats } from "@/lib/characters-store";
 import { average, percentDelta, round, sum } from "@/lib/metrics";
 import { sessionInclude, toSessionView, type SessionView } from "./dto";
 
@@ -122,9 +123,19 @@ function buildDashboardData(viewsAsc: SessionView[], characters: UserCharacterRo
 
 export async function getUserDashboard(userId: string): Promise<UserDashboardData> {
   if (!isDatabaseConfigured) {
-    const viewsDesc = await listFirestoreUserSessions(userId);
+    const [viewsDesc, characterRows] = await Promise.all([
+      listFirestoreUserSessions(userId),
+      getCharactersWithStats(userId),
+    ]);
     const viewsAsc = [...viewsDesc].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-    const characters: UserCharacterRow[] = [];
+    const characters: UserCharacterRow[] = characterRows.map((character) => ({
+      id: character.id,
+      name: character.name,
+      vocation: character.vocation,
+      level: character.level,
+      accountType: character.accountType,
+      sessionCount: character.sessionCount,
+    }));
     const data = buildDashboardData(viewsAsc, characters);
     // recentSessions é "últimas 6" — precisa estar na ordem desc para slice(0,6) bater com a versão Prisma.
     data.recentSessions = [...viewsDesc].slice(0, 6);
@@ -291,6 +302,22 @@ export async function getSessionForUser(sessionId: string, userId: string): Prom
 }
 
 export async function getPublicSession(sessionId: string): Promise<SessionView | null> {
+  if (!isDatabaseConfigured) {
+    const firestore = await getFirestoreDb();
+    if (!firestore) return null;
+    const snap = await firestore.collection("huntSessions").doc(sessionId).get().catch(() => null);
+    if (!snap || !snap.exists) return null;
+    const data = snap.data() as Record<string, unknown> | undefined;
+    if (String(data?.visibility ?? "") !== "PUBLIC") return null;
+    const raw = data?.view;
+    if (typeof raw !== "string") return null;
+    try {
+      const parsed = JSON.parse(raw) as SessionView;
+      return { ...parsed, id: sessionId };
+    } catch {
+      return null;
+    }
+  }
   const record = await db.huntSession.findFirst({
     where: { id: sessionId, visibility: "PUBLIC" },
     include: sessionInclude,

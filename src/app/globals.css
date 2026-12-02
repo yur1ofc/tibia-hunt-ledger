@@ -19,6 +19,22 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Guard global contra overflow horizontal no mobile: um filho largo não deve
+   fazer a página inteira rolar para o lado. `clip` não cria scroll container,
+   preservando position:sticky dos headers. O container do mapa Leaflet já tem
+   overflow próprio e não é afetado. */
+html,
+body {
+  overflow-x: clip;
+}
+
+@supports not (overflow: clip) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+}
+
 body {
   min-height: 100vh;
   background-color: var(--hl-bg);

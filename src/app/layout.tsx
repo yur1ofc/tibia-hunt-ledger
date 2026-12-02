@@ -1,6 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { FirebaseAuthProvider } from "@/components/firebase-auth-provider";
 import "./globals.css";
+
+/**
+ * Viewport: impede zoom acidental da página inteira no celular.
+ * O zoom por pinça DENTRO do mapa (Leaflet) continua funcionando — o Leaflet
+ * controla o próprio touch-action no container do mapa.
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
 
 export const metadata: Metadata = {
   title: {

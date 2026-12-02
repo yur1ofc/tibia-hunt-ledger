@@ -7,6 +7,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Personagens do usuário (gravados via Admin SDK em /api/characters quando
+    // não há banco relacional): clientes nunca leem nem escrevem aqui —
+    // apenas o servidor (Admin SDK) acessa.
+    match /characters/{doc} {
+      allow read, write: if false;
+    }
+
     // Sessões de hunt do usuário (gravadas via Admin SDK no POST /api/sessions
     // quando não há banco relacional): somente o dono autenticado acessa.
     match /huntSessions/{doc} {

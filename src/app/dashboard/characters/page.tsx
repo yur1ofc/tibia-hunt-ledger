@@ -1,8 +1,7 @@
 import { requireUser } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getCharactersWithStats } from "@/lib/characters-store";
 import { PageHeader, EmptyState } from "@/components/ui/primitives";
 import { CharacterManager, type CharacterRecord } from "@/components/character-manager";
-import { average } from "@/lib/metrics";
 import { Icon } from "@/components/ui/icons";
 
 export const dynamic = "force-dynamic";
@@ -11,16 +10,7 @@ export const metadata = { title: "Personagens" };
 export default async function CharactersPage() {
   const user = await requireUser("/dashboard/characters");
 
-  const records = await db.character.findMany({
-    where: { userId: user.id },
-    orderBy: { level: "desc" },
-    include: {
-      huntSessions: {
-        select: { xpPerHour: true, durationMinutes: true, startedAt: true },
-        orderBy: { startedAt: "desc" },
-      },
-    },
-  });
+  const records = await getCharactersWithStats(user.id);
 
   const characters: CharacterRecord[] = records.map((character) => ({
     id: character.id,
@@ -34,10 +24,10 @@ export default async function CharactersPage() {
     promoted: character.promoted,
     accountType: character.accountType,
     world: character.world,
-    sessionCount: character.huntSessions.length,
-    avgXpPerHour: average(character.huntSessions.map((session) => session.xpPerHour)),
-    totalHours: character.huntSessions.reduce((total, session) => total + session.durationMinutes, 0) / 60,
-    lastSessionAt: character.huntSessions[0]?.startedAt.toISOString() ?? null,
+    sessionCount: character.sessionCount,
+    avgXpPerHour: character.avgXpPerHour,
+    totalHours: character.totalHours,
+    lastSessionAt: character.lastSessionAt,
   }));
 
   return (

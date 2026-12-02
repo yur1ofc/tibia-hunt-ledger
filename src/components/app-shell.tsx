@@ -7,6 +7,7 @@ import type { SessionUser } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { Avatar, buttonStyles } from "@/components/ui/primitives";
 import { Icon, LogoMark, type IconName } from "@/components/ui/icons";
+import { MobileMenu } from "@/components/mobile-menu";
 
 interface NavItem {
   href: string;
@@ -83,8 +84,6 @@ function NavLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void 
 }
 
 export function AppShell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
   return (
     <div className="min-h-screen">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-white/[0.06] bg-ink-950/70 backdrop-blur-xl lg:flex">
@@ -155,41 +154,22 @@ export function AppShell({ user, children }: { user: SessionUser; children: Reac
             HUNT<span className="text-ember-400">LEDGER</span>
           </span>
         </Link>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setMobileOpen((value) => !value)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-300 hover:bg-white/[0.05]"
-            aria-label="Abrir menu"
-            aria-expanded={mobileOpen}
-          >
-            <Icon name={mobileOpen ? "close" : "menu"} size={19} />
-          </button>
-        </div>
-      </header>
-
-      {mobileOpen ? (
-        <div className="fixed inset-x-0 top-14 z-30 max-h-[calc(100vh-3.5rem)] overflow-y-auto border-b border-white/10 bg-ink-900/98 p-4 backdrop-blur-xl lg:hidden">
-          <div className="space-y-0.5">
-            {PRIMARY_NAV.map((item) => (
-              <NavLink key={item.href} item={item} onNavigate={() => setMobileOpen(false)} />
-            ))}
-          </div>
-          <div className="my-3 h-px bg-white/10" />
-          <div className="space-y-0.5">
-            {COMMUNITY_NAV.map((item) => (
-              <NavLink key={item.href} item={item} onNavigate={() => setMobileOpen(false)} />
-            ))}
-          </div>
-          <div className="mt-4 flex items-center justify-between rounded-lg border border-white/10 p-3">
-            <div className="flex items-center gap-2">
-              <Avatar name={user.name} size={30} />
-              <span className="text-sm text-ink-200">{user.name}</span>
+        <MobileMenu
+          sections={[
+            { label: "Meu diário", items: PRIMARY_NAV },
+            { label: "Comunidade", items: COMMUNITY_NAV },
+          ]}
+          actions={
+            <div className="flex items-center justify-between rounded-lg border border-white/10 p-3">
+              <div className="flex items-center gap-2">
+                <Avatar name={user.name} size={30} />
+                <span className="text-sm text-ink-200">{user.name}</span>
+              </div>
+              <LogoutButton />
             </div>
-            <LogoutButton />
-          </div>
-        </div>
-      ) : null}
+          }
+        />
+      </header>
 
       <main className="pb-24 lg:pb-10 lg:pl-[248px]">
         <div className="mx-auto w-full max-w-[1280px] px-4 py-7 sm:px-6 lg:px-8 lg:py-9">{children}</div>
