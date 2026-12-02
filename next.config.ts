@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.HL_DIST_DIR ?? ".next",
   // firebase-admin (e deps como jose/jwks-rsa, ESM-only) não podem ser bundlados
   // no CJS da Vercel — manter externos deixa o require() nativo do Node 26 resolver.
-  serverExternalPackages: ["firebase-admin"],
+  serverExternalPackages: ["firebase-admin", "jose"],
   experimental: {
     serverActions: {
       bodySizeLimit: "2mb",

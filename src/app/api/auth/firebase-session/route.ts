@@ -1,7 +1,32 @@
 import { NextResponse } from "next/server";
-import { getFirebaseApp } from "@/lib/firebase-admin";
 import { createSessionForProfile, destroySession } from "@/lib/auth";
 import { apiError, readJson, sameOrigin } from "@/lib/api";
+
+// JWKS público do Firebase Auth (securetoken) — mesmo conjunto de chaves que o
+// Admin SDK usa internamente no verifyIdToken. Usamos `jose` (ESM externo) porque
+// o caminho jwks-rsa/jose do firebase-admin quebra no bundle CJS da Vercel.
+let jwks: ReturnType<typeof import("jose").createRemoteJWKSet> | null = null;
+
+async function verifyFirebaseIdToken(
+  idToken: string,
+): Promise<{ uid: string; email: string; name: string } | null> {
+  const projectId = process.env.FIREBASE_PROJECT_ID ?? process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  if (!projectId) return null;
+  const { jwtVerify, createRemoteJWKSet } = await import("jose");
+  if (!jwks) {
+    jwks = createRemoteJWKSet(
+      new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
+    );
+  }
+  const { payload } = await jwtVerify(idToken, jwks, {
+    audience: projectId,
+    issuer: `https://securetoken.google.com/${projectId}`,
+  });
+  if (!payload.sub) return null;
+  const email = typeof payload.email === "string" ? payload.email : "";
+  const name = typeof payload.name === "string" && payload.name ? payload.name : email ? email.split("@")[0] : "Caçador";
+  return { uid: payload.sub, email, name };
+}
 
 /**
  * POST: recebe o idToken do Firebase Auth (client), valida com o Admin SDK
@@ -18,22 +43,17 @@ export async function POST(request: Request) {
   const idToken = typeof body?.idToken === "string" && body.idToken.length > 0 ? body.idToken : null;
   if (!idToken) return apiError("idToken ausente.", 422);
 
-  const app = await getFirebaseApp();
-  if (!app) return apiError("Firebase Admin não configurado neste ambiente.", 503);
-
-  const { getAuth } = await import("firebase-admin/auth");
   let decoded;
   try {
-    decoded = await getAuth(app).verifyIdToken(idToken);
+    decoded = await verifyFirebaseIdToken(idToken);
   } catch {
-    return apiError("Token inválido ou expirado. Faça login novamente.", 401);
+    decoded = null;
   }
+  if (!decoded) return apiError("Token inválido ou expirado. Faça login novamente.", 401);
 
-  const email = decoded.email ?? "";
-  const name = decoded.name ?? (email ? email.split("@")[0] : "Caçador");
-  await createSessionForProfile({ id: decoded.uid, email, name });
+  await createSessionForProfile({ id: decoded.uid, email: decoded.email, name: decoded.name });
 
-  return NextResponse.json({ ok: true, user: { id: decoded.uid, email, name } });
+  return NextResponse.json({ ok: true, user: { id: decoded.uid, email: decoded.email, name: decoded.name } });
 }
 
 export async function DELETE(request: Request) {
