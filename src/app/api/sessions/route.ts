@@ -21,15 +21,16 @@ export async function GET(request: Request) {
   // Fallback Firestore (Admin SDK) quando o banco relacional não está
   // configurado (ex.: produção na Vercel) — lê sharedHuntSessions públicas.
   if (!isDatabaseConfigured) {
-    const firestore = await getFirestoreDb();
-    if (!firestore) return NextResponse.json({ ok: true, sessions: [] });
-    const snapshot = await firestore
-      .collection("sharedHuntSessions")
-      .where("visibility", "==", "PUBLIC")
-      .orderBy("createdAt", "desc")
-      .limit(take)
-      .get();
-    return NextResponse.json({
+    try {
+      const firestore = await getFirestoreDb();
+      if (!firestore) return NextResponse.json({ ok: true, sessions: [] });
+      const snapshot = await firestore
+        .collection("sharedHuntSessions")
+        .where("visibility", "==", "PUBLIC")
+        .orderBy("createdAt", "desc")
+        .limit(take)
+        .get();
+      return NextResponse.json({
       ok: true,
       sessions: snapshot.docs.map((doc) => {
         const data = doc.data();
@@ -47,7 +48,11 @@ export async function GET(request: Request) {
           ownerName: String(data.ownerName ?? "anon"),
         };
       }),
-    });
+      });
+    } catch (error) {
+      console.error("[/api/sessions] fallback Firestore falhou:", error);
+      return NextResponse.json({ ok: true, sessions: [] });
+    }
   }
 
   const sessions = await db.huntSession.findMany({
