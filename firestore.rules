@@ -1,12 +1,30 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Sessões de hunt compartilhadas publicamente:
-    // - leitura: pública (a listagem mostra só visibility == "PUBLIC" no cliente)
+    // Sessões server-side do app (gravadas via Admin SDK em /api/auth/firebase-session):
+    // clientes nunca leem nem escrevem aqui — apenas o servidor (Admin SDK) acessa.
+    match /authSessions/{doc} {
+      allow read, write: if false;
+    }
+
+    // Sessões de hunt do usuário (gravadas via Admin SDK no POST /api/sessions
+    // quando não há banco relacional): somente o dono autenticado acessa.
+    match /huntSessions/{doc} {
+      allow read: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Sessões de hunt compartilhadas:
+    // - leitura: pública somente para documentos PUBLIC, ou o dono autenticado
+    //   (a listagem pública filtra visibility == "PUBLIC" no cliente/servidor)
     // - create: usuário autenticado, e o dono registrado é o próprio uid
     // - update/delete: somente o dono (ownerId == request.auth.uid)
     match /sharedHuntSessions/{doc} {
-      allow read: if true;
+      allow read: if resource.data.visibility == "PUBLIC"
+        || (request.auth != null && resource.data.ownerId == request.auth.uid);
       allow create: if request.auth != null
         && request.resource.data.ownerId == request.auth.uid;
       allow update, delete: if request.auth != null

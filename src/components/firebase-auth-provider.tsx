@@ -19,9 +19,32 @@ interface FirebaseAuthContextValue {
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Valida o token atual do Firebase no servidor (Admin SDK) e grava a sessão server-side. */
+  syncServerSession: () => Promise<boolean>;
 }
 
 const FirebaseAuthContext = createContext<FirebaseAuthContextValue | null>(null);
+
+async function postFirebaseIdToken(idToken: string): Promise<boolean> {
+  try {
+    const response = await fetch("/api/auth/firebase-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function deleteFirebaseServerSession(): Promise<void> {
+  try {
+    await fetch("/api/auth/firebase-session", { method: "DELETE" });
+  } catch {
+    // noop — signOut local também acontece
+  }
+}
 
 export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<FirebaseUserView | null>(null);
@@ -42,8 +65,15 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
       }
       if (cancelled) return;
       setConfigured(true);
-      const { onAuthStateChanged } = await import("firebase/auth");
+      const { onAuthStateChanged, getRedirectResult } = await import("firebase/auth");
+      // Completa o fluxo de redirect (mobile: signInWithRedirect) após retorno.
+      try {
+        await getRedirectResult(auth);
+      } catch {
+        // popup/redirect flow ainda em andamento ou erro benigno
+      }
       unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+        if (cancelled) return;
         setUser(
           firebaseUser
             ? {
@@ -55,6 +85,13 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
             : null,
         );
         setLoading(false);
+        // Sincroniza a sessão server-side (cookie) a cada usuário autenticado.
+        if (firebaseUser) {
+          void (async () => {
+            const idToken = await firebaseUser.getIdToken().catch(() => null);
+            if (idToken) await postFirebaseIdToken(idToken);
+          })();
+        }
       });
     })();
     return () => {
@@ -71,8 +108,22 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle: async () => {
         const auth = await getFirebaseAuth();
         if (!auth) throw new Error("Firebase não configurado (faltam variáveis NEXT_PUBLIC_FIREBASE_*).");
-        const { signInWithPopup, GoogleAuthProvider } = await import("firebase/auth");
-        await signInWithPopup(auth, new GoogleAuthProvider());
+        const { signInWithPopup, signInWithRedirect, GoogleAuthProvider } = await import("firebase/auth");
+        const provider = new GoogleAuthProvider();
+        try {
+          await signInWithPopup(auth, provider);
+        } catch (err) {
+          const code = (err as { code?: string })?.code ?? "";
+          const fallback = ["popup-blocked", "operation-not-supported-in-this-environment", "cancelled-popup-request"].some((key) =>
+            code.includes(key),
+          );
+          if (fallback) {
+            // Mobile/in-app browsers costumam bloquear popup — usa redirect flow.
+            await signInWithRedirect(auth, provider);
+          } else {
+            throw err;
+          }
+        }
       },
       signInWithEmail: async (email, password) => {
         const auth = await getFirebaseAuth();
@@ -88,10 +139,19 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
         if (displayName) await updateProfile(credential.user, { displayName });
       },
       logout: async () => {
+        await deleteFirebaseServerSession();
         const auth = await getFirebaseAuth();
         if (!auth) return;
         const { signOut } = await import("firebase/auth");
         await signOut(auth);
+      },
+      syncServerSession: async () => {
+        const auth = await getFirebaseAuth();
+        const current = auth?.currentUser ?? null;
+        if (!auth || !current) return false;
+        const idToken = await current.getIdToken().catch(() => null);
+        if (!idToken) return false;
+        return postFirebaseIdToken(idToken);
       },
     }),
     [user, loading, configured],

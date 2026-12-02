@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { AuthForm } from "@/components/auth-form";
 import { FirebaseAuthButtons } from "@/components/firebase-auth-buttons";
+import { FirebaseAuthRedirect } from "@/components/firebase-auth-redirect";
 import { Card } from "@/components/ui/primitives";
 import { Icon } from "@/components/ui/icons";
 
@@ -22,6 +23,7 @@ export default async function RegisterPage() {
 
   return (
     <div className="grid w-full max-w-5xl gap-10 lg:grid-cols-[1fr_400px] lg:items-center">
+      <FirebaseAuthRedirect nextPath="/dashboard" />
       <div className="hidden lg:block">
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ember-400/90">Comece agora</p>
         <h1 className="mt-3 font-display text-4xl font-semibold leading-tight tracking-wide text-ink-100">

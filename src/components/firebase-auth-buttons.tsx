@@ -34,14 +34,19 @@ export function FirebaseAuthButtons({ mode, nextPath }: { mode: "login" | "regis
 
   if (!auth.configured) return null;
 
-  const finish = () => router.push(nextPath ?? "/dashboard");
+  const finish = async () => {
+    // Garante o cookie de sessão server-side ANTES de navegar para rotas protegidas.
+    await auth.syncServerSession();
+    router.replace(nextPath ?? "/dashboard");
+    router.refresh();
+  };
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     try {
       await action();
-      finish();
+      await finish();
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {

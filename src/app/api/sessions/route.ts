@@ -3,7 +3,8 @@ import { db, isDatabaseConfigured } from "@/lib/db";
 import { getFirestoreDb } from "@/lib/firebase-admin";
 import { apiError, apiUser, apiValidationError, readJson, sameOrigin } from "@/lib/api";
 import { huntSessionSchema } from "@/lib/validation";
-import { computeSessionMetrics } from "@/lib/metrics";
+import { computeSessionMetrics, xpPerHourAt100Stamina } from "@/lib/metrics";
+import type { SessionView } from "@/features/sessions/dto";
 
 /**
  * Listagem pública (somente leitura, sem autenticação) usada como fallback do
@@ -99,6 +100,136 @@ export async function POST(request: Request) {
   if (!parsed.success) return apiValidationError(parsed.error);
 
   const input = parsed.data;
+
+  // Sem banco relacional (ex.: Vercel sem DATABASE_URL): persiste no Firestore
+  // (Admin SDK) na coleção `huntSessions`, guardando a SessionView pré-calculada.
+  if (!isDatabaseConfigured) {
+    const firestore = await getFirestoreDb();
+    if (!firestore) return apiError("Persistência indisponível neste ambiente.", 503);
+
+    const startedAt = new Date(input.startedAt);
+    if (Number.isNaN(startedAt.getTime())) {
+      return apiError("Data da sessão inválida.", 422, { errors: { startedAt: "Data inválida." } });
+    }
+
+    const totalKills = input.kills.reduce((total, kill) => total + kill.quantity, 0);
+    const metrics = computeSessionMetrics({
+      durationMinutes: input.durationMinutes,
+      xpGained: input.xpGained,
+      lootTotal: input.lootTotal,
+      suppliesTotal: input.suppliesTotal,
+      totalKills,
+    });
+
+    const huntName = input.area?.trim() || input.huntLocationId;
+    const characterName = input.characterId || "Personagem";
+    const itemValueSum = input.items.reduce(
+      (total, item) => total + Math.round(item.totalValue ?? item.unitValue * item.quantity),
+      0,
+    );
+    const supplyCostSum = input.suppliesUsed.reduce((total, supply) => total + Math.round(supply.totalCost), 0);
+
+    const view: SessionView = {
+      id: "",
+      title: input.title?.trim() || null,
+      startedAt: startedAt.toISOString(),
+      durationMinutes: input.durationMinutes,
+      visibility: input.visibility,
+      source: input.source,
+      xpGained: input.xpGained,
+      lootTotal: input.lootTotal,
+      suppliesTotal: input.suppliesTotal,
+      balance: metrics.balance,
+      xpPerHour: metrics.xpPerHour,
+      lootPerHour: metrics.lootPerHour,
+      suppliesPerHour: metrics.suppliesPerHour,
+      balancePerHour: metrics.balancePerHour,
+      killsPerHour: metrics.killsPerHour ?? null,
+      xpAt100Stamina: xpPerHourAt100Stamina(metrics.xpPerHour, input.staminaPercent),
+      characterLevel: 0,
+      vocation: "KNIGHT",
+      promoted: false,
+      accountType: "FREE",
+      world: null,
+      staminaPercent: input.staminaPercent,
+      area: input.area?.trim() || null,
+      lootRule: input.lootRule,
+      pullsStrategy: input.pullsStrategy?.trim() || null,
+      rotation: input.rotation,
+      equipment: input.equipment as SessionView["equipment"],
+      imbuements: input.imbuements as SessionView["imbuements"],
+      consumables: input.consumables as SessionView["consumables"],
+      hasImbuements: input.imbuements.length > 0,
+      notes: input.notes?.trim() || null,
+      strategyNotes: input.strategyNotes?.trim() || null,
+      isEvent: false,
+      createdAt: new Date().toISOString(),
+      characterName,
+      authorName: user.name,
+      authorId: user.id,
+      authorIsDemo: false,
+      hunt: {
+        id: input.huntLocationId,
+        slug: input.huntLocationId,
+        name: huntName,
+        city: "",
+        region: null,
+        accent: "#ffd166",
+        difficulty: "",
+        minLevel: 0,
+        maxLevel: 0,
+      },
+      events: [],
+      kills: input.kills.map((kill, index) => ({
+        id: `k${index}`,
+        name: kill.name,
+        quantity: kill.quantity,
+        xpEach: kill.xpEach ?? null,
+      })),
+      drops: input.items.map((item, index) => ({
+        id: `d${index}`,
+        name: item.name,
+        quantity: item.quantity,
+        unitValue: item.unitValue,
+        totalValue: Math.round(item.totalValue ?? item.unitValue * item.quantity),
+        valueType: item.valueType,
+      })),
+      suppliesUsed: input.suppliesUsed.map((supply, index) => ({
+        id: `s${index}`,
+        name: supply.name,
+        quantity: supply.quantity,
+        totalCost: Math.round(supply.totalCost),
+      })),
+      totalKills,
+      itemValueSum,
+      supplyCostSum,
+      lootUnaccounted: Math.max(0, Math.round(input.lootTotal - itemValueSum)),
+      suppliesUnaccounted: Math.max(0, Math.round(input.suppliesTotal - supplyCostSum)),
+      imbuementLabels: [],
+    };
+
+    const ref = await firestore.collection("huntSessions").add({
+      ownerId: user.id,
+      ownerName: user.name,
+      visibility: input.visibility,
+      source: input.source,
+      title: input.title?.trim() || null,
+      startedAt,
+      createdAt: new Date(),
+      durationMinutes: input.durationMinutes,
+      xpGained: input.xpGained,
+      lootTotal: input.lootTotal,
+      suppliesTotal: input.suppliesTotal,
+      balance: metrics.balance,
+      xpPerHour: metrics.xpPerHour,
+      lootPerHour: metrics.lootPerHour,
+      suppliesPerHour: metrics.suppliesPerHour,
+      balancePerHour: metrics.balancePerHour,
+      killsPerHour: metrics.killsPerHour ?? null,
+      view: JSON.stringify(view),
+    });
+    return NextResponse.json({ ok: true, id: ref.id });
+  }
 
   const [character, hunt] = await Promise.all([
     db.character.findFirst({ where: { id: input.characterId, userId: user.id } }),
